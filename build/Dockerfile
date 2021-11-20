@@ -46,18 +46,3 @@ RUN mkdir /data
 
 WORKDIR /root
 CMD ["/bin/bash", "/docker-entrypoint.sh"]
-
-# 关闭宿主机防火墙
-# Centos5-6
-# service iptables stop
-# chkconfig iptables off
-# Centos7
-# systemctl disable firewalld
-# systemctl stop firewalld
-# systemctl disable firewalld.service
-# systemctl stop firewalld.service
-# 在宿主机添加swap
-# /bin/dd if=/dev/zero of=/var/swap.1 bs=1M count=8000
-# mkswap /var/swap.1
-# swapon /var/swap.1
-# sed -i '$a /var/swap.1 swap swap default 0 0' /etc/fstab
