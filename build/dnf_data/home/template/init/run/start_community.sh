@@ -1,6 +1,7 @@
 # /bin/bash
-kill -9 $(pgrep -f "df_dbmw_r server_02 start")
+
+killall -9 df_community_r
 rm -rf pid/*.pid
-./df_dbmw_r server_02 start
+./df_community_r server start
 sleep 2
 cat pid/*.pid |xargs -n1 -I{} tail --pid={} -f /dev/null
