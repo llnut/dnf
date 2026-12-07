@@ -103,7 +103,7 @@ s6-rc: info: service game_siroco52 successfully started
 
 ### 第四步：配置客户端
 
-下载客户端：[百度网盘](https://pan.baidu.com/s/1AuDJ-VO4A9uToAsrg6ETGw?pwd=sora)，提取码：`sora`，下载后解压。
+下载客户端：[百度网盘](https://pan.baidu.com/s/1ejAN45cCAEQn588xm3YorQ?pwd=sora)，提取码：`sora`，下载所需版本的客户端后解压。
 
 **1. 设置登录器**
 
