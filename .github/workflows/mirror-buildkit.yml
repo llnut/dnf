@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          sparse-checkout: .github
 
       - uses: ./.github/actions/registry-login
         with:

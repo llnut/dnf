@@ -145,10 +145,15 @@ ENV S6_STAGE2_HOOK=/etc/s6-overlay/scripts/stage2-hook.sh \
     TUNE_PROFILE='' \
     TUNE_VERBOSE=false
 
-COPY build/dnf_data/ /
+COPY --exclude=home/template/init/pvf --exclude=home/template/init/db build/dnf_data/ /
 
 RUN rm -rf /home/template/neople/game/history \
     && rm -rf /tmp/* /var/tmp/* /root/.cache
+
+ARG DNF_VERSION=qf1031
+RUN --mount=type=bind,source=build/version,target=/mnt/dnf-version/bin \
+    --mount=type=bind,source=build/dnf_data/home/template/init,target=/mnt/dnf-version/src \
+    bash /mnt/dnf-version/bin/select-version.sh "${DNF_VERSION}" /mnt/dnf-version/src /home/template/init
 
 WORKDIR /root
 ENTRYPOINT ["/init"]

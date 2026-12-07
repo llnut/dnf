@@ -22,22 +22,83 @@ error() {
     echo "::error::$*" >&2
 }
 
+PRUNE_SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+# shellcheck source=build/version/lib.sh
+if ! . "${PRUNE_SCRIPT_DIR}/../../build/version/lib.sh"; then
+    error "failed to load build/version/lib.sh"
+    exit 1
+fi
+
+PVF_HISTORY_DIR=build/dnf_data/home/template/init/pvf
+# 旧版默认版本
+LEGACY_VERSION=qf1031
+
+# 只清理在 pvf 目录历史中出现过的版本, 手工推送的同格式 tag 不受影响
+declare -A KNOWN_VERSIONS=()
+
+load_known_versions() {
+    local paths_file path name
+
+    if ! paths_file=$(mktemp); then
+        error "failed to create temporary path list"
+        return 1
+    fi
+
+    if ! git log --no-renames --format= --name-only -- ":(top)${PVF_HISTORY_DIR}" >"$paths_file"; then
+        error "failed to read git history of ${PVF_HISTORY_DIR}"
+        rm -f "$paths_file"
+        return 1
+    fi
+
+    KNOWN_VERSIONS=(["$LEGACY_VERSION"]=1)
+    while IFS= read -r path; do
+        name=${path#"${PVF_HISTORY_DIR}/"}
+        case "$name" in
+        "$path") ;;
+        */*)
+            name=${name%%/*}
+            if dnf_version_name_valid "$name"; then
+                KNOWN_VERSIONS["$name"]=1
+            fi
+            ;;
+        esac
+    done <"$paths_file"
+
+    rm -f "$paths_file"
+}
+
+known_versions_list() {
+    printf '%s\n' "${!KNOWN_VERSIONS[@]}" | LC_ALL=C sort
+}
+
+# 版本名可能含 "-", 所以从 tag 末尾截取 dev 后缀。
 dev_suffix_for_tag() {
     local tag=$1
-    local os rest
+    local LC_ALL=C
+    local os rest suffix
+
+    if [[ ! "$tag" =~ ^(.+)-(dev-[0-9a-f]{7,40})$ ]]; then
+        return 0
+    fi
+    rest=${BASH_REMATCH[1]}
+    suffix=${BASH_REMATCH[2]}
 
     for os in "${OS_LIST[@]}"; do
-        case "$tag" in
-        "${os}-base-"*) rest=${tag#"${os}-base-"} ;;
-        "${os}-db-"*) rest=${tag#"${os}-db-"} ;;
-        "${os}-server-qf1031-"*) rest=${tag#"${os}-server-qf1031-"} ;;
-        "${os}-full-qf1031-"*) rest=${tag#"${os}-full-qf1031-"} ;;
-        "${os}-qf1031-"*) rest=${tag#"${os}-qf1031-"} ;;
+        case "$rest" in
+        "${os}-"*) rest=${rest#"${os}-"} ;;
         *) continue ;;
         esac
 
-        if [[ "$rest" =~ ^dev-[0-9a-f]{7,40}$ ]]; then
-            printf '%s\n' "$rest"
+        case "$rest" in
+        base | db)
+            printf '%s\n' "$suffix"
+            return 0
+            ;;
+        server-* | full-*) rest=${rest#*-} ;;
+        esac
+
+        if dnf_version_name_valid "$rest" && [ -n "${KNOWN_VERSIONS[$rest]+x}" ]; then
+            printf '%s\n' "$suffix"
         fi
         return 0
     done
@@ -664,16 +725,24 @@ main() {
     if ! write_recent_dev_suffixes "$keep_file"; then
         exit 1
     fi
+    if ! load_known_versions; then
+        exit 1
+    fi
 
-    local keep_count
+    local keep_count known_versions
     if ! keep_count=$(awk 'END { print NR + 0 }' "$keep_file"); then
         error "failed to count recent dev suffixes"
+        exit 1
+    fi
+    if ! known_versions=$(known_versions_list); then
+        error "failed to list known versions"
         exit 1
     fi
 
     echo "retention_days: ${RETENTION_DAYS}"
     echo "dry_run:        ${DRY_RUN}"
     echo "image_path:     ${IMAGE_PATH}"
+    echo "known versions: ${known_versions//$'\n'/ }"
     echo "recent dev commit suffixes to keep: ${keep_count}"
     echo "---"
 

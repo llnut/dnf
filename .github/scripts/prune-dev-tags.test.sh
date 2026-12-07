@@ -18,6 +18,11 @@ if ! . "${SCRIPT_DIR}/prune-dev-tags.sh"; then
     fail "failed to load prune-dev-tags.sh"
 fi
 
+reset_known_versions() {
+    KNOWN_VERSIONS=([qf1031]=1 [qf1031-dc]=1 [cx1031]=1 [dzds]=1)
+}
+reset_known_versions
+
 assert_eq() {
     local expected=$1
     local actual=$2
@@ -75,9 +80,82 @@ test_dev_suffix_detection() {
     assert_dev_suffix "dev-abc1234" "alma9-server-qf1031-dev-abc1234" "server dev tag"
     assert_dev_suffix "dev-abc1234" "centos7-qf1031-dev-abc1234" "full dev tag"
     assert_dev_suffix "dev-abc1234" "centos7-full-qf1031-dev-abc1234" "full alias dev tag"
+    assert_dev_suffix "dev-abc1234" "debian13-server-cx1031-dev-abc1234" "server dev tag of another version"
+    assert_dev_suffix "dev-abc1234" "ubuntu26-dzds-dev-abc1234" "full dev tag of another version"
+    assert_dev_suffix "dev-abc1234" "alma9-full-dzds-dev-abc1234" "full alias dev tag of another version"
+    assert_dev_suffix "" "debian13-server-cx1031-dev-latest" "versioned dev-latest must not be treated as a commit tag"
+    assert_dev_suffix "" "debian13-cx1031-20260514" "versioned release tag must not be treated as a dev tag"
+    assert_dev_suffix "" "debian13-server-dev-abc1234" "server tag without a version segment is not a known format"
+    assert_dev_suffix "" "debian13-full-dev-abc1234" "full alias tag without a version segment is not a known format"
+    assert_dev_suffix "" "debian13-dev-abc1234" "tag without a stage or version segment is not a known format"
+    assert_dev_suffix "dev-abc1234" "debian13-server-qf1031-dc-dev-abc1234" "server dev tag of a hyphenated version"
+    assert_dev_suffix "dev-abc1234" "ubuntu26-qf1031-dc-dev-abc1234" "full dev tag of a hyphenated version"
+    assert_dev_suffix "dev-abc1234" "alma9-full-qf1031-dc-dev-abc1234" "full alias dev tag of a hyphenated version"
+    assert_dev_suffix "" "debian13-server-qf1031-dc-dev-latest" "dev-latest of a hyphenated version must not be treated as a commit tag"
+    assert_dev_suffix "" "debian13-qf1031-dc-release-20261207" "release tag of a hyphenated version must not be treated as a dev tag"
+    assert_dev_suffix "" "debian13-server-qf1031--dc-dev-abc1234" "version must not contain an empty segment"
+    assert_dev_suffix "" "debian13-server-qf1031_dc-dev-abc1234" "version must not contain an underscore"
+    assert_dev_suffix "" "debian13-base-qf1031-dev-abc1234" "base tag must not carry a version"
+    assert_dev_suffix "" "debian13-server-full-qf1031-dev-abc1234" "version must not start with a stage name"
+    assert_dev_suffix "" "debian13-qf1031-latest-dev-abc1234" "version must not contain a suffix keyword"
     assert_dev_suffix "" "debian13-base-dev-latest" "dev-latest must not be treated as a commit tag"
     assert_dev_suffix "" "debian13-base-latest" "release latest must not be treated as a dev tag"
     assert_dev_suffix "" "debian13-base-20260514" "release tag must not be treated as a dev tag"
+    assert_dev_suffix "" "debian13-qf1031-tongyigate-dev-abc1234" "version missing from the pvf history is left alone"
+    assert_dev_suffix "" "debian13-server-jbz69-dev-abc1234" "server tag of an unknown version is left alone"
+    assert_dev_suffix "" "debian13--dev-abc1234" "empty version segment is not a known format"
+}
+
+test_dev_suffix_detection_without_known_versions() {
+    KNOWN_VERSIONS=()
+
+    assert_dev_suffix "dev-abc1234" "debian13-base-dev-abc1234" "base dev tag needs no known version"
+    assert_dev_suffix "dev-abc1234" "ubuntu26-db-dev-abc1234" "db dev tag needs no known version"
+    assert_dev_suffix "" "alma9-server-qf1031-dev-abc1234" "server dev tag is kept when no version is known"
+    assert_dev_suffix "" "centos7-qf1031-dev-abc1234" "full dev tag is kept when no version is known"
+
+    reset_known_versions
+}
+
+test_load_known_versions() {
+    local tmp actual
+    if ! tmp=$(mktemp -d); then
+        fail "failed to create test directory"
+    fi
+    trap 'rm -rf "$tmp"' RETURN
+
+    local pvf="${tmp}/repo/${PVF_HISTORY_DIR}"
+    if ! mkdir -p "${pvf}/qf1031-dc" "${pvf}/jbz69" "${pvf}/bad_name" "${pvf}/dzds/sub" "${tmp}/repo/docs" "${tmp}/plain"; then
+        fail "failed to create test repository layout"
+    fi
+    : >"${pvf}/qf1031-dc/Script.tgz"
+    : >"${pvf}/jbz69/Script.tgz.00"
+    : >"${pvf}/bad_name/Script.tgz"
+    : >"${pvf}/dzds/sub/Script.tgz"
+    : >"${pvf}/notes"
+    : >"${tmp}/repo/docs/cx1031"
+
+    local -a git_cmd=(git -C "${tmp}/repo" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null -c init.defaultBranch=main)
+    if ! "${git_cmd[@]}" init -q ||
+        ! "${git_cmd[@]}" add -A ||
+        ! "${git_cmd[@]}" commit -q -m add ||
+        ! "${git_cmd[@]}" rm -q -r "${PVF_HISTORY_DIR}/jbz69" ||
+        ! "${git_cmd[@]}" commit -q -m remove; then
+        fail "failed to build test repository"
+    fi
+
+    # 在子目录中执行, 确认路径按仓库根目录解析
+    if ! actual=$(cd "${tmp}/repo/docs" && load_known_versions && known_versions_list); then
+        fail "failed to load known versions"
+    fi
+    assert_lines_eq $'dzds\njbz69\nqf1031\nqf1031-dc' "$actual" "known versions include removed and legacy versions only"
+
+    if (cd "${tmp}/plain" && GIT_CEILING_DIRECTORIES=$tmp load_known_versions) 2>/dev/null; then
+        fail "loading known versions outside a git repository must fail"
+    fi
+    passed=$((passed + 1))
+
+    reset_known_versions
 }
 
 test_stale_tag_planning() {
@@ -98,6 +176,9 @@ debian13-base-20260514
 alma9-server-qf1031-dev-abc1234
 centos7-qf1031-dev-def5678
 centos7-full-qf1031-dev-abc1234
+ubuntu26-server-dzds-dev-abc1234
+debian13-cx1031-dev-def5678
+debian13-server-dev-abc1234
 unknown-dev-abc1234
 TAGS
         fail "failed to write tag list"
@@ -107,7 +188,7 @@ TAGS
     if ! actual=$(plan_stale_tags "${tmp}/keep" <"${tmp}/tags"); then
         fail "failed to plan stale tags"
     fi
-    assert_lines_eq $'alma9-server-qf1031-dev-abc1234\ncentos7-full-qf1031-dev-abc1234\ndebian13-base-dev-abc1234' "$actual" "only old known dev commit tags are selected"
+    assert_lines_eq $'alma9-server-qf1031-dev-abc1234\ncentos7-full-qf1031-dev-abc1234\ndebian13-base-dev-abc1234\nubuntu26-server-dzds-dev-abc1234' "$actual" "only old known dev commit tags are selected"
 }
 
 test_registry_repos() {
@@ -740,6 +821,8 @@ test_workflow_passes_registry_tokens() {
 }
 
 test_dev_suffix_detection
+test_dev_suffix_detection_without_known_versions
+test_load_known_versions
 test_stale_tag_planning
 test_registry_repos
 test_ghcr_delete_via_gh_api

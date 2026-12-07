@@ -9,12 +9,23 @@
 
 ## 概述
 
-本项目基于 [1995chen/dnf](https://github.com/1995chen/dnf) 适配 **清风-1031** 版本，将地下城与勇士（毒奶粉、DNF、DOF）打包为 Docker 镜像，支持单镜像部署和[端库分离](#高级部署)部署，支持 `Debian 13`、`Almalinux 9`、`Ubuntu 26`、`CentOS 7` 四种基础镜像，通过环境变量和初始化脚本实现快速部署。
+本项目基于 [1995chen/dnf](https://github.com/1995chen/dnf) 适配多种台改版本，将地下城与勇士（毒奶粉、DNF、DOF）打包为 Docker 镜像，支持单镜像部署和[端库分离](#高级部署)部署，支持 `Debian 13`、`Almalinux 9`、`Ubuntu 26`、`CentOS 7` 四种基础镜像，通过环境变量和初始化脚本实现快速部署。支持的版本如下:
+
+|版本|别名|等级|作者|支持状态|
+|---|---|---|---|---|
+|清风1031典藏版|qf1031-dc|85|清风|已支持|
+|清风1031|qf1031|85|清风|已支持|
+|cx改清风1031|cx1031|85|cx|已支持|
+|动作大师|dzds|70|千山薄暮冥|已支持|
+
+> [!NOTE]
+> 清风1031典藏版为清风1031的后续版本，原清风1031已不再更新。推荐优先使用典藏版
 
 ## 部署前须知
 
 - 本项目使用 [llnut 登录器](https://github.com/llnut/dnf-login)，环境变量和端口与 1995chen 版本不同，请使用本仓库的配置文件部署。详细区别见[与 1995chen/dnf 的环境变量和端口区别](#vs-1995chen-dep)。
 - 若您需要从旧版本升级，请先阅读[从旧版本升级](#upgrade)。
+- 镜像 tag 中带有游戏版本别名，下文示例均为 `qf1031`，其他版本请按[镜像 Tag 说明](doc/PrepareLinux.md#image-tag)替换。
 - Docker 29 及以上版本需要先[配置 Docker seccomp 兼容规则](doc/PrepareLinux.md#seccomp-profile)，并按照[常见问题中的说明](#qa-seccomp-profile)调整启动配置，否则服务端会启动失败。
 - 中国大陆用户若镜像拉取失败，可使用[阿里云 ACR 镜像](doc/PrepareLinux.md#acr-image)。
 - 统一网关用户请拉取 `tongyigate` 后缀的镜像，该镜像后续不再维护（需自行安装统一登录器到客户端）。

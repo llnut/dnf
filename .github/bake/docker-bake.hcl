@@ -21,12 +21,26 @@ variable "DB_TAGS_CSV" {
   default = ""
 }
 
+# 有多个版本时, 不带 {version} 的 tag 会被各版本重复推送。
+# validation 中无法调用自定义函数, 所以这里没有复用 tag_list。
 variable "SERVER_TAGS_CSV" {
   default = ""
+  validation {
+    condition     = length(compact(split(",", VERSIONS_CSV))) <= 1 || length([for t in compact(split(",", SERVER_TAGS_CSV)) : t if replace(t, "{version}", "") == t]) == 0
+    error_message = "SERVER_TAGS_CSV: every tag must contain {version} when VERSIONS_CSV lists more than one version."
+  }
 }
 
 variable "FULL_TAGS_CSV" {
   default = ""
+  validation {
+    condition     = length(compact(split(",", VERSIONS_CSV))) <= 1 || length([for t in compact(split(",", FULL_TAGS_CSV)) : t if replace(t, "{version}", "") == t]) == 0
+    error_message = "FULL_TAGS_CSV: every tag must contain {version} when VERSIONS_CSV lists more than one version."
+  }
+}
+
+variable "VERSIONS_CSV" {
+  default = "qf1031"
 }
 
 variable "CACHE_REPO" {
@@ -44,6 +58,22 @@ variable "CACHE_FALLBACK_SLUG" {
 function "tag_list" {
   params = [csv]
   result = compact(split(",", csv))
+}
+
+function "version_tags" {
+  params = [csv, version]
+  result = tag_list(replace(csv, "{version}", version))
+}
+
+# 各版本共用除最后一层外的所有层, 只由一个版本导出构建缓存。
+# CACHE_VERSION 不在版本列表中时, 由第一个版本导出缓存。
+variable "CACHE_VERSION" {
+  default = "qf1031"
+}
+
+function "is_cache_exporter" {
+  params = [version]
+  result = version == (contains(tag_list(VERSIONS_CSV), CACHE_VERSION) ? CACHE_VERSION : tag_list(VERSIONS_CSV)[0])
 }
 
 # Targets must be invoked explicitly: db / server depend on a published base image,
@@ -103,12 +133,15 @@ target "db" {
 # centos7 has neither builder stage; its Dockerfiles are single-FROM. The cross-
 # reference would never match, so the conditional removes it to avoid noise.
 target "server" {
+  name       = "server-${version}"
+  matrix     = { version = tag_list(VERSIONS_CSV) }
   inherits   = ["_common"]
   context    = "."
   dockerfile = "build/${OS}/Dockerfile.server"
-  tags       = tag_list(SERVER_TAGS_CSV)
+  tags       = version_tags(SERVER_TAGS_CSV, version)
   args = {
-    BASE_TAG = BASE_TAG
+    BASE_TAG    = BASE_TAG
+    DNF_VERSION = version
   }
   cache-from = concat(
     [
@@ -121,19 +154,22 @@ target "server" {
       "type=registry,ref=${CACHE_REPO}:${OS}-full-${CACHE_FALLBACK_SLUG}",
     ]
   )
-  cache-to = [
+  cache-to = is_cache_exporter(version) ? [
     "type=registry,ref=${CACHE_REPO}:${OS}-server-${CACHE_SLUG},mode=max,ignore-error=true",
     "type=gha,mode=max,scope=${OS}-server,ignore-error=true",
-  ]
+  ] : []
 }
 
 target "full" {
+  name       = "full-${version}"
+  matrix     = { version = tag_list(VERSIONS_CSV) }
   inherits   = ["_common"]
   context    = "."
   dockerfile = "build/${OS}/Dockerfile.full"
-  tags       = tag_list(FULL_TAGS_CSV)
+  tags       = version_tags(FULL_TAGS_CSV, version)
   args = {
-    DB_TAG = DB_TAG
+    DB_TAG      = DB_TAG
+    DNF_VERSION = version
   }
   cache-from = concat(
     [
@@ -146,10 +182,10 @@ target "full" {
       "type=registry,ref=${CACHE_REPO}:${OS}-server-${CACHE_FALLBACK_SLUG}",
     ]
   )
-  cache-to = [
+  cache-to = is_cache_exporter(version) ? [
     "type=registry,ref=${CACHE_REPO}:${OS}-full-${CACHE_SLUG},mode=max,ignore-error=true",
     "type=gha,mode=max,scope=${OS}-full,ignore-error=true",
-  ]
+  ] : []
 }
 
 # Build db and server concurrently inside one buildkit invocation.

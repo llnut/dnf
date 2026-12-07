@@ -27,6 +27,8 @@ for f in \
     build/dnf_data/etc/s6-overlay/scripts/on-start \
     build/dnf_data/TeaEncrypt \
     build/dnf_data/home/template/init/scheduler/db-tool.sh \
+    build/version/pack-pvf.sh \
+    build/version/select-version.sh \
     build/dnf_data/etc/s6-overlay/scripts/init.d/*.sh; do
     case "$f" in *.test.sh) continue ;; esac
     [ -f "$f" ] || continue
@@ -60,6 +62,7 @@ if command -v shellcheck >/dev/null 2>&1; then
         .github/scripts/cache-slug.sh
         .github/scripts/release-tag.sh
         .github/scripts/release-tag.test.sh
+        .github/scripts/docker-bake.test.sh
         build/dnf_data/home/template/init/lib/s6-runprobe
         build/dnf_data/home/template/init/lib/probe-tcp-port.sh
         build/dnf_data/home/template/init/lib/probe-tcp-port.test.sh
@@ -99,6 +102,12 @@ if command -v shellcheck >/dev/null 2>&1; then
         build/dnf_data/home/template/init/monitor_ip/monitor_ip.sh
         build/dnf_data/home/template/init/monitor_ip/monitor_ip.test.sh
         build/dnf_data/db-entrypoint.sh
+        build/version/lib.sh
+        build/version/lib.test.sh
+        build/version/select-version.sh
+        build/version/select-version.test.sh
+        build/version/pack-pvf.sh
+        build/version/pack-pvf.test.sh
     )
     if shellcheck -s bash -S style -e SC1091 "${sc_targets[@]}"; then
         echo "shellcheck clean"

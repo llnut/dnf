@@ -10,3 +10,5 @@ doc
 other
 plugin
 **/*.test.sh
+build/dnf_data/home/template/init/pvf/*/*.pvf
+build/dnf_data/home/template/init/pvf/*/.pack.*

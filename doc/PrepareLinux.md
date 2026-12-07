@@ -100,6 +100,7 @@ sysctl -p
 
 镜像同时发布到以下仓库，内容完全一致，选择速度最快的即可。
 
+<a id="image-tag"></a>
 ## 镜像 Tag 说明
 
 镜像按 4 层架构发布，每层都有独立的 tag：
@@ -117,16 +118,18 @@ sysctl -p
 |------|---------------|---------|-----------|-----|
 | base | `<os>-base-latest` | `<os>-base-<日期>` | `<os>-base-dev-latest` | `<os>-base-dev-<commit>` |
 | db | `<os>-db-latest` | `<os>-db-<日期>` | `<os>-db-dev-latest` | `<os>-db-dev-<commit>` |
-| server | `<os>-server-qf1031-latest` | `<os>-server-qf1031-<日期>` | `<os>-server-qf1031-dev-latest` | `<os>-server-qf1031-dev-<commit>` |
-| full | `<os>-qf1031-latest` | `<os>-qf1031-<日期>` | `<os>-qf1031-dev-latest` | `<os>-qf1031-dev-<commit>` |
+| server | `<os>-server-<版本>-latest` | `<os>-server-<版本>-<日期>` | `<os>-server-<版本>-dev-latest` | `<os>-server-<版本>-dev-<commit>` |
+| full | `<os>-<版本>-latest` | `<os>-<版本>-<日期>` | `<os>-<版本>-dev-latest` | `<os>-<版本>-dev-<commit>` |
 
 其中 `<os>` 为 `debian13`、`alma9`、`ubuntu26`、`centos7` 之一。开发版镜像在每次 push 到 main 分支时生成。
 
-full 镜像提供一组别名 tag：`<os>-full-qf1031-latest`、`<os>-full-qf1031-<日期>`、`<os>-full-qf1031-dev-latest`、`<os>-full-qf1031-dev-<commit>`，别名与主 tag 指向同一镜像。
+`<版本>` 为游戏版本，可选 `qf1031-dc`、`qf1031`、`cx1031`、`dzds`。base 与 db 层各版本通用，tag 里没有版本。不同版本的 Script.pvf 和数据库内容不同。数据目录里已有的 Script.pvf 和已初始化的数据库不会随镜像版本更换，换版本时请使用新的数据目录和数据库。
+
+full 镜像提供一组别名 tag：`<os>-full-<版本>-latest`、`<os>-full-<版本>-<日期>`、`<os>-full-<版本>-dev-latest`、`<os>-full-<版本>-dev-<commit>`，别名与主 tag 指向同一镜像。
 
 普通用户只需拉取 full 镜像即可，端库分离场景拉取 server + db 镜像。
 
-以下示例仅列出 full 层 latest tag，其他层级或版本按上表替换 tag 即可。例如：`llnut/dnf:debian13-db-latest`、`llnut/dnf:debian13-server-qf1031-latest`。
+以下示例仅列出 qf1031 版本 full 层的 latest tag，其他层级或版本按上表替换 tag 即可。例如：`llnut/dnf:debian13-db-latest`、`llnut/dnf:debian13-server-qf1031-latest`、`llnut/dnf:debian13-cx1031-latest`。
 
 <a id="acr-image"></a>
 ### 阿里云 ACR (中国大陆拉取加速)

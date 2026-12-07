@@ -35,6 +35,8 @@ jobs:
       cache_fallback_slug: ${{ steps.meta.outputs.cache_fallback_slug }}
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          sparse-checkout: .github
 
       - name: Compute build metadata
         id: meta
@@ -91,6 +93,13 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          # 测试不读取游戏数据包, 跳过 pvf 与 db 目录
+          sparse-checkout: |
+            /*
+            !/build/dnf_data/home/template/init/pvf/
+            !/build/dnf_data/home/template/init/db/
+          sparse-checkout-cone-mode: false
       - name: Install test dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y socat
@@ -155,6 +164,9 @@ jobs:
       - uses: actions/checkout@v6.0.2
         with:
           path: ci
+          sparse-checkout: |
+            .github
+            build/version
 
       - uses: actions/checkout@v6.0.2
         with:
@@ -184,16 +196,33 @@ jobs:
           LATEST_SUFFIX: ${{ needs.metadata.outputs.latest_suffix }}
         run: |
           set -euo pipefail
+          # shellcheck source=build/version/lib.sh
+          . ci/build/version/lib.sh
+
+          # pvf 下每个目录对应一个版本, 没有这些目录时只构建 qf1031。
+          PVF_ROOT=src/build/dnf_data/home/template/init/pvf
+          if [ -d "$PVF_ROOT" ]; then
+            if ! VERSIONS=$(dnf_version_list_csv "$PVF_ROOT"); then
+              echo "::error::failed to list game versions under ${PVF_ROOT}" >&2
+              exit 1
+            fi
+          else
+            VERSIONS=qf1031
+            echo "::notice::${PVF_ROOT} does not exist, building the single version ${VERSIONS}"
+          fi
+          echo "game versions: ${VERSIONS}"
+
+          # server 与 full 的 tag 保留 {version}, 由 bake 与打 tag 步骤替换。
           BASE_TAG="${{ matrix.os }}-base-${TAG_SUFFIX}"
           BASE_LATEST="${{ matrix.os }}-base-${LATEST_SUFFIX}"
           DB_TAG="${{ matrix.os }}-db-${TAG_SUFFIX}"
           DB_LATEST="${{ matrix.os }}-db-${LATEST_SUFFIX}"
-          SERVER_TAG="${{ matrix.os }}-server-qf1031-${TAG_SUFFIX}"
-          SERVER_LATEST="${{ matrix.os }}-server-qf1031-${LATEST_SUFFIX}"
-          FULL_TAG="${{ matrix.os }}-qf1031-${TAG_SUFFIX}"
-          FULL_LATEST="${{ matrix.os }}-qf1031-${LATEST_SUFFIX}"
-          FULL_ALIAS="${{ matrix.os }}-full-qf1031-${TAG_SUFFIX}"
-          FULL_ALIAS_LATEST="${{ matrix.os }}-full-qf1031-${LATEST_SUFFIX}"
+          SERVER_TAG="${{ matrix.os }}-server-{version}-${TAG_SUFFIX}"
+          SERVER_LATEST="${{ matrix.os }}-server-{version}-${LATEST_SUFFIX}"
+          FULL_TAG="${{ matrix.os }}-{version}-${TAG_SUFFIX}"
+          FULL_LATEST="${{ matrix.os }}-{version}-${LATEST_SUFFIX}"
+          FULL_ALIAS="${{ matrix.os }}-full-{version}-${TAG_SUFFIX}"
+          FULL_ALIAS_LATEST="${{ matrix.os }}-full-{version}-${LATEST_SUFFIX}"
           REGISTRIES=("${IMAGE_PATH}" "ghcr.io/${IMAGE_PATH}" "quay.io/${IMAGE_PATH}")
 
           if [ -n "$ACR_REGISTRY" ] && [ "$LATEST_SUFFIX" != "dev-latest" ]; then
@@ -212,6 +241,7 @@ jobs:
           done
 
           {
+            echo "versions=${VERSIONS}"
             echo "base_tags=${BASE_TAGS%,}"
             echo "base_primary=${BASE_TAG}"
             echo "base_latest=${BASE_LATEST}"
@@ -268,6 +298,7 @@ jobs:
           DB_TAGS_CSV: ${{ steps.tags.outputs.db_tags }}
           OS: ${{ matrix.os }}
           SERVER_TAGS_CSV: ${{ steps.tags.outputs.server_tags }}
+          VERSIONS_CSV: ${{ steps.tags.outputs.versions }}
         with:
           files: ../ci/.github/bake/docker-bake.hcl
           source: src
@@ -281,16 +312,23 @@ jobs:
           SERVER_LATEST: ${{ steps.tags.outputs.server_latest }}
           SERVER_PRIMARY: ${{ steps.tags.outputs.server_primary }}
           LATEST_SUFFIX: ${{ needs.metadata.outputs.latest_suffix }}
+          VERSIONS: ${{ steps.tags.outputs.versions }}
         run: |
           set -euo pipefail
           REGISTRIES=("${IMAGE_PATH}" "ghcr.io/${IMAGE_PATH}" "quay.io/${IMAGE_PATH}")
           if [ -n "$ACR_REGISTRY" ] && [ "$LATEST_SUFFIX" != "dev-latest" ]; then
             REGISTRIES+=("${ACR_REGISTRY}/${IMAGE_PATH}")
           fi
+          IFS=',' read -ra VERSION_LIST <<< "$VERSIONS"
+          PLACEHOLDER='{version}'
 
           for REG in "${REGISTRIES[@]}"; do
             docker buildx imagetools create --tag "${REG}:${DB_LATEST}" "${REG}:${DB_PRIMARY}"
-            docker buildx imagetools create --tag "${REG}:${SERVER_LATEST}" "${REG}:${SERVER_PRIMARY}"
+            for VERSION in "${VERSION_LIST[@]}"; do
+              docker buildx imagetools create \
+                --tag "${REG}:${SERVER_LATEST//"$PLACEHOLDER"/$VERSION}" \
+                "${REG}:${SERVER_PRIMARY//"$PLACEHOLDER"/$VERSION}"
+            done
           done
 
       - name: Build and push full
@@ -302,6 +340,7 @@ jobs:
           DB_TAG: ${{ steps.tags.outputs.db_primary }}
           FULL_TAGS_CSV: ${{ steps.tags.outputs.full_tags }}
           OS: ${{ matrix.os }}
+          VERSIONS_CSV: ${{ steps.tags.outputs.versions }}
         with:
           files: ../ci/.github/bake/docker-bake.hcl
           source: src
@@ -315,15 +354,21 @@ jobs:
           LATEST: ${{ steps.tags.outputs.full_latest }}
           PRIMARY: ${{ steps.tags.outputs.full_primary }}
           LATEST_SUFFIX: ${{ needs.metadata.outputs.latest_suffix }}
+          VERSIONS: ${{ steps.tags.outputs.versions }}
         run: |
           set -euo pipefail
           REGISTRIES=("${IMAGE_PATH}" "ghcr.io/${IMAGE_PATH}" "quay.io/${IMAGE_PATH}")
           if [ -n "$ACR_REGISTRY" ] && [ "$LATEST_SUFFIX" != "dev-latest" ]; then
             REGISTRIES+=("${ACR_REGISTRY}/${IMAGE_PATH}")
           fi
+          IFS=',' read -ra VERSION_LIST <<< "$VERSIONS"
+          PLACEHOLDER='{version}'
 
           for REG in "${REGISTRIES[@]}"; do
-            docker buildx imagetools create --tag "${REG}:${LATEST}" "${REG}:${PRIMARY}"
-            docker buildx imagetools create --tag "${REG}:${ALIAS}" "${REG}:${PRIMARY}"
-            docker buildx imagetools create --tag "${REG}:${ALIAS_LATEST}" "${REG}:${PRIMARY}"
+            for VERSION in "${VERSION_LIST[@]}"; do
+              SOURCE="${REG}:${PRIMARY//"$PLACEHOLDER"/$VERSION}"
+              docker buildx imagetools create --tag "${REG}:${LATEST//"$PLACEHOLDER"/$VERSION}" "$SOURCE"
+              docker buildx imagetools create --tag "${REG}:${ALIAS//"$PLACEHOLDER"/$VERSION}" "$SOURCE"
+              docker buildx imagetools create --tag "${REG}:${ALIAS_LATEST//"$PLACEHOLDER"/$VERSION}" "$SOURCE"
+            done
           done

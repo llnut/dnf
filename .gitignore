@@ -1,0 +1,3 @@
+# 原始 pvf 体积超过 GitHub 单文件上限, 只提交 build/version/pack-pvf.sh 生成的压缩包
+build/dnf_data/home/template/init/pvf/*/*.pvf
+build/dnf_data/home/template/init/pvf/*/.pack.*
