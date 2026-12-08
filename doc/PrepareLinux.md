@@ -129,46 +129,46 @@ full 镜像提供一组别名 tag：`<os>-full-<版本>-latest`、`<os>-full-<�
 
 普通用户只需拉取 full 镜像即可，端库分离场景拉取 server + db 镜像。
 
-以下示例仅列出 qf1031 版本 full 层的 latest tag，其他层级或版本按上表替换 tag 即可。例如：`llnut/dnf:debian13-db-latest`、`llnut/dnf:debian13-server-qf1031-latest`、`llnut/dnf:debian13-cx1031-latest`。
+以下示例仅列出 qf1031-dc 版本 full 层的 latest tag，其他层级或版本按上表替换 tag 即可。例如：`llnut/dnf:debian13-db-latest`、`llnut/dnf:debian13-server-qf1031-dc-latest`、`llnut/dnf:debian13-cx1031-latest`。
 
 <a id="acr-image"></a>
 ### 阿里云 ACR (中国大陆拉取加速)
 
 ```shell
-docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:debian13-qf1031-latest
-docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:alma9-qf1031-latest
-docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:ubuntu26-qf1031-latest
-docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:centos7-qf1031-latest
+docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:debian13-qf1031-dc-latest
+docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:alma9-qf1031-dc-latest
+docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:ubuntu26-qf1031-dc-latest
+docker pull crpi-0ghho6wxim378ik8.cn-hangzhou.personal.cr.aliyuncs.com/llnut/dnf:centos7-qf1031-dc-latest
 ```
 
 <a id="docker-hub-image"></a>
 ### Docker Hub
 
 ```shell
-docker pull llnut/dnf:debian13-qf1031-latest
-docker pull llnut/dnf:alma9-qf1031-latest
-docker pull llnut/dnf:ubuntu26-qf1031-latest
-docker pull llnut/dnf:centos7-qf1031-latest
+docker pull llnut/dnf:debian13-qf1031-dc-latest
+docker pull llnut/dnf:alma9-qf1031-dc-latest
+docker pull llnut/dnf:ubuntu26-qf1031-dc-latest
+docker pull llnut/dnf:centos7-qf1031-dc-latest
 ```
 
 <a id="ghcr-image"></a>
 ### ghcr.io
 
 ```shell
-docker pull ghcr.io/llnut/dnf:debian13-qf1031-latest
-docker pull ghcr.io/llnut/dnf:alma9-qf1031-latest
-docker pull ghcr.io/llnut/dnf:ubuntu26-qf1031-latest
-docker pull ghcr.io/llnut/dnf:centos7-qf1031-latest
+docker pull ghcr.io/llnut/dnf:debian13-qf1031-dc-latest
+docker pull ghcr.io/llnut/dnf:alma9-qf1031-dc-latest
+docker pull ghcr.io/llnut/dnf:ubuntu26-qf1031-dc-latest
+docker pull ghcr.io/llnut/dnf:centos7-qf1031-dc-latest
 ```
 
 <a id="quay-image"></a>
 ### quay.io
 
 ```shell
-docker pull quay.io/llnut/dnf:debian13-qf1031-latest
-docker pull quay.io/llnut/dnf:alma9-qf1031-latest
-docker pull quay.io/llnut/dnf:ubuntu26-qf1031-latest
-docker pull quay.io/llnut/dnf:centos7-qf1031-latest
+docker pull quay.io/llnut/dnf:debian13-qf1031-dc-latest
+docker pull quay.io/llnut/dnf:alma9-qf1031-dc-latest
+docker pull quay.io/llnut/dnf:ubuntu26-qf1031-dc-latest
+docker pull quay.io/llnut/dnf:centos7-qf1031-dc-latest
 ```
 
 ### 端库分离场景示例
@@ -176,6 +176,6 @@ docker pull quay.io/llnut/dnf:centos7-qf1031-latest
 以 Debian 13 为例，需要分别拉取 server 层和 db 层：
 
 ```shell
-docker pull llnut/dnf:debian13-server-qf1031-latest
+docker pull llnut/dnf:debian13-server-qf1031-dc-latest
 docker pull llnut/dnf:debian13-db-latest
 ```

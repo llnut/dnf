@@ -62,7 +62,7 @@ spec:
       containers:
       - name: dnf
         imagePullPolicy: IfNotPresent
-        image: llnut/dnf:debian13-qf1031-latest
+        image: llnut/dnf:debian13-qf1031-dc-latest
         ports:
         - name: mysql
           containerPort: 3306

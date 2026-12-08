@@ -4,7 +4,7 @@ services:
 
   dnf-1:
     hostname: dnf-1
-    image: llnut/dnf:debian13-qf1031-latest
+    image: llnut/dnf:debian13-qf1031-dc-latest
     stop_grace_period: 30s
     environment:
       - TZ=Asia/Shanghai

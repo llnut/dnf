@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: dnf-server-new
-          image: llnut/dnf:debian13-server-qf1031-latest
+          image: llnut/dnf:debian13-server-qf1031-dc-latest
           resources:
             requests:
               memory: "8Gi"

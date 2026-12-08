@@ -17,7 +17,7 @@ services:
 
   dnf-server:
     hostname: dnf-server
-    image: llnut/dnf:debian13-server-qf1031-latest
+    image: llnut/dnf:debian13-server-qf1031-dc-latest
     depends_on:
       - mysql
     stop_grace_period: 30s

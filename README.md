@@ -25,7 +25,7 @@
 
 - 本项目使用 [llnut 登录器](https://github.com/llnut/dnf-login)，环境变量和端口与 1995chen 版本不同，请使用本仓库的配置文件部署。详细区别见[与 1995chen/dnf 的环境变量和端口区别](#vs-1995chen-dep)。
 - 若您需要从旧版本升级，请先阅读[从旧版本升级](#upgrade)。
-- 镜像 tag 中带有游戏版本别名，下文示例均为 `qf1031`，其他版本请按[镜像 Tag 说明](doc/PrepareLinux.md#image-tag)替换。
+- 镜像 tag 中带有游戏版本别名，下文示例均为 `qf1031-dc`，其他版本请按[镜像 Tag 说明](doc/PrepareLinux.md#image-tag)替换。
 - Docker 29 及以上版本需要先[配置 Docker seccomp 兼容规则](doc/PrepareLinux.md#seccomp-profile)，并按照[常见问题中的说明](#qa-seccomp-profile)调整启动配置，否则服务端会启动失败。
 - 中国大陆用户若镜像拉取失败，可使用[阿里云 ACR 镜像](doc/PrepareLinux.md#acr-image)。
 - 统一网关用户请拉取 `tongyigate` 后缀的镜像，该镜像后续不再维护（需自行安装统一登录器到客户端）。
@@ -81,7 +81,7 @@ docker run -d \
   --memory-swap=-1 \
   --shm-size=1g \
   --name=dnf \
-  llnut/dnf:debian13-qf1031-latest
+  llnut/dnf:debian13-qf1031-dc-latest
 ```
 
 ### 第三步：确认服务端启动成功
