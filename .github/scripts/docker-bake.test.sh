@@ -143,6 +143,21 @@ test_cache_falls_back_to_first_version() {
         "first version exports cache when CACHE_VERSION is absent"
 }
 
+test_level_cap_follows_version() {
+    local out="${WORK}/level-cap.json"
+    if ! bake_print "$out" VERSIONS_CSV=qf1031,qf1031-dc,cx1031,dzds -- server full; then
+        fail "bake --print failed for level cap: $(cat "${out}.err")"
+    fi
+    local version caps
+    for version in qf1031 qf1031-dc cx1031; do
+        caps=$(query "$out" "[.target[\"server-${version}\"], .target[\"full-${version}\"]] | map(.args.LEVEL_CAP) | join(\" \")")
+        assert_eq "85 85" "$caps" "${version} keeps the native level cap 85"
+    done
+    assert_eq "70 70" \
+        "$(query "$out" '[.target["server-dzds"], .target["full-dzds"]] | map(.args.LEVEL_CAP) | join(" ")')" \
+        "dzds caps the level at 70"
+}
+
 test_missing_placeholder_is_rejected() {
     local out="${WORK}/reject.json"
 
@@ -172,6 +187,7 @@ test_missing_placeholder_is_rejected() {
 test_versions_expand_per_os
 test_default_builds_single_version
 test_cache_falls_back_to_first_version
+test_level_cap_follows_version
 test_missing_placeholder_is_rejected
 
 echo "pass=$passed failed=0"

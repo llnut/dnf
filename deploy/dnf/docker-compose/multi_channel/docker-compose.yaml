@@ -24,6 +24,8 @@ services:
       - PUBLIC_IP=127.0.0.1
       # 仅开启11和52频道
       - OPEN_CHANNEL='1,6,7'
+      # 角色等级上限，可选2到199，qf1031、qf1031-dc、cx1031默认85，dzds默认70
+      # - LEVEL_CAP=85
     # shm_size: 1g【不可删除】，docker默认为64M较小，需要增加才能保证运行
     shm_size: 1g
     memswap_limit: -1

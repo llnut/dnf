@@ -72,6 +72,10 @@ echo dbmwbin >"$dbmw_bin"
 tinit="$WORK/tinit"
 mkdir -p "$tinit/run" "$tinit/monitor_ip" "$tinit/scheduler"
 echo libhook >"$tinit/libhook.so"
+echo gamebin >"$tinit/df_game_r"
+mkdir -p "$WORK/pvfsrc"
+echo pvf >"$WORK/pvfsrc/Script.pvf"
+tar -czf "$tinit/Script.tgz" -C "$WORK/pvfsrc" Script.pvf
 echo fridajs >"$tinit/frida.js"
 echo getip >"$tinit/monitor_ip/get_public_ip.sh"
 echo startgate >"$tinit/run/start_gate.sh"
@@ -287,6 +291,62 @@ chk "pubgen: 公钥缺失时仍生成" yes "$([ -f "$data_path/publickey.pem" ] 
 pubgen_pm=$(openssl rsa -in "$data_path/privatekey.pem" -noout -modulus 2>/dev/null)
 pubgen_um=$(openssl rsa -pubin -in "$data_path/publickey.pem" -noout -modulus 2>/dev/null)
 chk "pubgen: 生成的公钥与私钥匹配" "yes" "$([ -n "$pubgen_pm" ] && [ "$pubgen_pm" = "$pubgen_um" ] && echo yes || echo no)"
+
+sha_of() { sha256sum "$1" | cut -d' ' -f1; }
+bak_count() { find "$(dirname "$1")" -maxdepth 1 -name "$(basename "$1").*.bak" | wc -l; }
+game_ref="$WORK/data-sync/.game-template"
+data_path="$WORK/data-sync"
+dest_path="$WORK/neople-sync"
+mkdir -p "$data_path/dp"
+echo gamebin >"$data_path/df_game_r"
+echo pvf >"$data_path/Script.pvf"
+
+# 首次运行
+out=$(run_hook 2>&1)
+chk "sync: 退出码 0" 0 "$?"
+chk "sync: df_game_r 与模板一致" "$(sha_of "$tinit/df_game_r")" "$(sha_of "$game_ref/df_game_r")"
+chk "sync: df_game_r 软链接指向 /data" "$data_path/df_game_r" "$(readlink "$dest_path/game/df_game_r")"
+
+# 升级
+echo gamebin-v2 >"$tinit/df_game_r"
+out=$(run_hook 2>&1)
+chk "sync 升级: df_game_r 换成新版本" "gamebin-v2" "$(cat "$data_path/df_game_r")"
+chk "sync 升级: df_game_r 不备份" 0 "$(bak_count "$data_path/df_game_r")"
+chk "sync 升级: df_game_r 更新" "gamebin-v2" "$(cat "$game_ref/df_game_r")"
+chk "sync 升级: df_game_r 可执行" yes "$([ -x "$data_path/df_game_r" ] && echo yes || echo no)"
+
+# 用户修改过的文件保留
+echo custom-game >"$data_path/df_game_r"
+out=$(run_hook 2>&1)
+chk "sync 自定义: df_game_r 保留" "custom-game" "$(cat "$data_path/df_game_r")"
+chk "sync 自定义: 提示保留" yes "$(grep -q "keep customized df_game_r" <<<"$out" && echo yes || echo no)"
+
+# 自定义后镜像再次升级: 先备份用户的文件再换成新模板
+echo gamebin-v3 >"$tinit/df_game_r"
+out=$(run_hook 2>&1)
+chk "sync 自定义后升级: df_game_r 换成新版本" "gamebin-v3" "$(cat "$data_path/df_game_r")"
+chk "sync 自定义后升级: df_game_r 备份" 1 "$(bak_count "$data_path/df_game_r")"
+echo gamebin >"$tinit/df_game_r"
+
+data_path="$WORK/data-noref"
+dest_path="$WORK/neople-noref"
+mkdir -p "$data_path/dp"
+echo old-gamebin >"$data_path/df_game_r"
+echo old-pvf >"$data_path/Script.pvf"
+out=$(run_hook 2>&1)
+chk "noref: df_game_r 换成模板" "gamebin" "$(cat "$data_path/df_game_r")"
+chk "noref: df_game_r 旧文件已备份" "old-gamebin" "$(cat "$data_path"/df_game_r.*.bak 2>/dev/null)"
+chk "noref: Script.pvf 保持不变" "old-pvf" "$(cat "$data_path/Script.pvf")"
+chk "noref: Script.pvf 不备份" 0 "$(bak_count "$data_path/Script.pvf")"
+chk "noref: Script.pvf 不创建模板" no "$(exists "$data_path/.game-template/Script.pvf")"
+
+# 首次部署: 持久目录中没有文件时从模板复制
+data_path="$WORK/data-fresh"
+dest_path="$WORK/neople-fresh"
+mkdir -p "$data_path"
+out=$(run_hook 2>&1)
+chk "fresh: df_game_r 从模板复制" "gamebin" "$(cat "$data_path/df_game_r")"
+chk "fresh: Script.pvf 从压缩包解压" "pvf" "$(cat "$data_path/Script.pvf")"
 
 echo "pass=$pass failed=$failed"
 [ "$failed" -eq 0 ]

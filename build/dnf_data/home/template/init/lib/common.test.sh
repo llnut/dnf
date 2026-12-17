@@ -102,6 +102,61 @@ chk "基于最新版本自定义-msg" "keep customized t, not overwritten" "$msg
 chk "基于最新版本自定义-无需备份" 0 "$(bak_count "$d/t")"
 chk "基于最新版本自定义-target保持不变" "my-custom" "$(cat "$d/t")"
 
+# 复制失败
+fail_cp_glob=""
+# shellcheck disable=SC2329
+cp() {
+    local dst="${!#}"
+    # shellcheck disable=SC2053
+    if [ -n "$fail_cp_glob" ] && [[ "$dst" == $fail_cp_glob ]]; then
+        return 1
+    fi
+    command cp "$@"
+}
+# 用法: sync_rc <src> <target> <ref>; 输出返回码
+sync_rc() { sync_template_file "$@" >/dev/null 2>&1; echo $?; }
+
+# 备份用户文件失败: 不覆盖 target, 也不更新 ref
+d="$WORK/c9"
+mkdir -p "$d"
+printf 'user-edit\n' >"$d/t"
+printf 'tpl-v1\n' >"$d/ref"
+printf 'tpl-v2\n' >"$d/src"
+fail_cp_glob="*.bak"
+chk "备份失败-返回1" 1 "$(sync_rc "$d/src" "$d/t" "$d/ref")"
+chk "备份失败-输出错误" yes "$(sync_template_file "$d/src" "$d/t" "$d/ref" 2>&1 >/dev/null | grep -q "ERROR" && echo yes || echo no)"
+chk "备份失败-target保持不变" "user-edit" "$(cat "$d/t")"
+chk "备份失败-ref保持不变" "tpl-v1" "$(cat "$d/ref")"
+chk "备份失败-无备份文件" 0 "$(bak_count "$d/t")"
+fail_cp_glob=""
+sync_template_file "$d/src" "$d/t" "$d/ref" >/dev/null
+chk "备份失败后恢复-生成备份" "user-edit" "$(cat "$d"/t.*.bak)"
+chk "备份失败后恢复-target更新" "tpl-v2" "$(cat "$d/t")"
+
+# 覆盖 target 失败: 不更新 ref, 下次启动仍会重试
+d="$WORK/c10"
+mkdir -p "$d"
+printf 'old\n' >"$d/t"
+printf 'old\n' >"$d/ref"
+printf 'new\n' >"$d/src"
+fail_cp_glob="$d/t"
+chk "覆盖失败-返回1" 1 "$(sync_rc "$d/src" "$d/t" "$d/ref")"
+chk "覆盖失败-ref保持不变" "old" "$(cat "$d/ref")"
+fail_cp_glob=""
+sync_template_file "$d/src" "$d/t" "$d/ref" >/dev/null
+chk "覆盖失败后恢复-target更新" "new" "$(cat "$d/t")"
+chk "覆盖失败后恢复-ref更新" "new" "$(cat "$d/ref")"
+
+# 首次复制失败: 不创建 ref
+d="$WORK/c11"
+mkdir -p "$d"
+printf 'v1\n' >"$d/src"
+fail_cp_glob="$d/t"
+chk "首次复制失败-返回1" 1 "$(sync_rc "$d/src" "$d/t" "$d/ref")"
+chk "首次复制失败-不创建ref" no "$([ -e "$d/ref" ] && echo yes || echo no)"
+fail_cp_glob=""
+unset -f cp
+
 # substitute_port_markers: 将文件中标记替换为对应环境变量值, 未知标记保持不变
 spm="$WORK/spm.cfg"
 printf 'a=__AUCTION_TCP_PORT__\nb=__COSERVER_UDP_PORT__\nc=__MAIN_DB_PROXY_PORT__\nd=__CHANNEL_TCP_PORT__\nkeep=__UNKNOWN_TOKEN__\n' >"$spm"
@@ -375,6 +430,32 @@ sync_template_file "$ndsr/src" "$ndsr/t" "$ndsr/ref" >/dev/null 2>&1
 chk "ndsr: target 从模板更新" "new" "$(cat "$ndsr/t")"
 chk "ndsr: ref 仍是软链接" "yes" "$([ -L "$ndsr/ref" ] && echo yes || echo no)"
 chk "ndsr: ref 目标保持不变" "REFDATA" "$(cat "$ndsr/refext")"
+
+# level_cap_normalize
+lc_norm() {
+    local out
+    if out=$(level_cap_normalize "$1"); then echo "ok:$out"; else echo "fail"; fi
+}
+chk "level_cap_normalize: 空值" "ok:" "$(lc_norm "")"
+chk "level_cap_normalize: 70" "ok:70" "$(lc_norm 70)"
+chk "level_cap_normalize: 下限 2" "ok:2" "$(lc_norm 2)"
+chk "level_cap_normalize: 上限 199" "ok:199" "$(lc_norm 199)"
+chk "level_cap_normalize: 去掉开头的零" "ok:85" "$(lc_norm 085)"
+chk "level_cap_normalize: 开头的零不按八进制解析" "ok:9" "$(lc_norm 09)"
+chk "level_cap_normalize: 1 低于下限" "fail" "$(lc_norm 1)"
+chk "level_cap_normalize: 0" "fail" "$(lc_norm 0)"
+chk "level_cap_normalize: 200 高于上限" "fail" "$(lc_norm 200)"
+chk "level_cap_normalize: 超长数字" "fail" "$(lc_norm 99999999999999999999)"
+chk "level_cap_normalize: 负数" "fail" "$(lc_norm -70)"
+chk "level_cap_normalize: 非数字" "fail" "$(lc_norm abc)"
+chk "level_cap_normalize: 带空格" "fail" "$(lc_norm " 70")"
+
+# level_cap_needs_plugin
+lc_plugin() { level_cap_needs_plugin "$1" && echo yes || echo no; }
+chk "level_cap_needs_plugin: 70 加载" "yes" "$(lc_plugin 70)"
+chk "level_cap_needs_plugin: 150 加载" "yes" "$(lc_plugin 150)"
+chk "level_cap_needs_plugin: 85 不加载" "no" "$(lc_plugin 85)"
+chk "level_cap_needs_plugin: 空值不加载" "no" "$(lc_plugin "")"
 
 echo "pass=$pass failed=$failed"
 [ "$failed" -eq 0 ]

@@ -131,7 +131,10 @@ sync_template_file() {
         return 0
     fi
     if [ ! -f "$target" ]; then
-        cp -f "$src" "$target"
+        if ! cp -f "$src" "$target"; then
+            echo "ERROR: failed to init $target from $src" >&2
+            return 1
+        fi
         [ -L "$ref" ] || cp -f "$src" "$ref"
         echo "init $name success"
         return 0
@@ -148,10 +151,19 @@ sync_template_file() {
     if [ ! -f "$ref" ] || ! files_identical "$target" "$ref"; then
         ts=$(date +'%Y%m%d-%H%M%S')
         backup="${target}.${ts}.bak"
-        cp -f "$target" "$backup"
+        # 备份失败时不覆盖, 避免丢失修改过的文件
+        if ! cp -f "$target" "$backup"; then
+            rm -f "$backup"
+            echo "ERROR: failed to back up $target, keep it unchanged" >&2
+            return 1
+        fi
         echo "backup customized $name -> $(basename "$backup")"
     fi
-    cp -f "$src" "$target"
+    # 覆盖失败时不更新 ref, 下次启动会重试
+    if ! cp -f "$src" "$target"; then
+        echo "ERROR: failed to update $target from $src" >&2
+        return 1
+    fi
     [ -L "$ref" ] || cp -f "$src" "$ref"
     echo "regenerate $name: template updated"
 }
@@ -278,6 +290,37 @@ enumerate_open_channels() {
 # 用法: count_open_channels "<OPEN_CHANNEL>"
 count_open_channels() {
     enumerate_open_channels "$1" | grep -c .
+}
+
+# df_game_r 默认原生等级上限
+NATIVE_LEVEL_CAP=85
+# liblevel_cap.so 支持的等级上限范围
+LEVEL_CAP_MIN=2
+LEVEL_CAP_MAX=199
+
+# 校验 LEVEL_CAP 并输出等级, 空值原样输出空串
+# 用法: level_cap_normalize "<值>"; 非法时返回 1
+level_cap_normalize() {
+    local raw="$1" level
+    if [ -z "$raw" ]; then
+        echo ""
+        return 0
+    fi
+    # 最多三位有效数字, 避免溢出
+    if ! [[ "$raw" =~ ^0*([0-9]{1,3})$ ]]; then
+        return 1
+    fi
+    level=$((10#${BASH_REMATCH[1]}))
+    if [ "$level" -lt "$LEVEL_CAP_MIN" ] || [ "$level" -gt "$LEVEL_CAP_MAX" ]; then
+        return 1
+    fi
+    echo "$level"
+}
+
+# 判断是否需要加载 liblevel_cap.so
+# 用法: level_cap_needs_plugin "<值>"
+level_cap_needs_plugin() {
+    [ -n "$1" ] && [ "$1" != "$NATIVE_LEVEL_CAP" ]
 }
 
 # 从 zergsvrd.xml 的 self_svr_info 解析 self_cfg 的 svr_type 与 svr_id

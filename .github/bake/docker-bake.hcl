@@ -65,8 +65,6 @@ function "version_tags" {
   result = tag_list(replace(csv, "{version}", version))
 }
 
-# 各版本共用除最后一层外的所有层, 只由一个版本导出构建缓存。
-# CACHE_VERSION 不在版本列表中时, 由第一个版本导出缓存。
 variable "CACHE_VERSION" {
   default = "qf1031"
 }
@@ -74,6 +72,11 @@ variable "CACHE_VERSION" {
 function "is_cache_exporter" {
   params = [version]
   result = version == (contains(tag_list(VERSIONS_CSV), CACHE_VERSION) ? CACHE_VERSION : tag_list(VERSIONS_CSV)[0])
+}
+
+function "level_cap" {
+  params = [version]
+  result = lookup({ dzds = "70" }, version, "85")
 }
 
 # Targets must be invoked explicitly: db / server depend on a published base image,
@@ -142,6 +145,7 @@ target "server" {
   args = {
     BASE_TAG    = BASE_TAG
     DNF_VERSION = version
+    LEVEL_CAP   = level_cap(version)
   }
   cache-from = concat(
     [
@@ -170,6 +174,7 @@ target "full" {
   args = {
     DB_TAG      = DB_TAG
     DNF_VERSION = version
+    LEVEL_CAP   = level_cap(version)
   }
   cache-from = concat(
     [

@@ -26,6 +26,8 @@ services:
       - SERVER_GROUP=3
       # 仅开启11和52频道
       - OPEN_CHANNEL='11,52'
+      # 角色等级上限，可选2到199，qf1031、qf1031-dc、cx1031默认85，dzds默认70
+      # - LEVEL_CAP=85
       # 手动指定对外IP
       - PUBLIC_IP=192.168.31.100
       # 远程mysql的地址[同一compose网络使用服务名mysql]

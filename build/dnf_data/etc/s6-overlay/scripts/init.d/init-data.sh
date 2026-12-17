@@ -142,12 +142,12 @@ else
     echo "ERROR: $data_path/Script.pvf missing after restore" >&2
 fi
 
+game_ref_path="$data_path/.game-template"
+normalize_data_path "$game_ref_path" directory
+mkdir -p "$game_ref_path"
+
 # 初始化 df_game_r
-normalize_data_path "$data_path/df_game_r" file
-if [ ! -f "$data_path/df_game_r" ]; then
-    cp "$template_init_path/df_game_r" "$data_path/df_game_r"
-    echo "init df_game_r success"
-fi
+sync_template_file "$template_init_path/df_game_r" "$data_path/df_game_r" "$game_ref_path/df_game_r"
 if [ -f "$data_path/df_game_r" ]; then
     chmod 755 "$data_path/df_game_r"
     ensure_link "$data_path/df_game_r" "$neople_path/game/df_game_r"

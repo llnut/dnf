@@ -32,6 +32,8 @@ services:
       - PUBLIC_IP=127.0.0.1
       # 仅开启11和52频道
       - OPEN_CHANNEL='11,52'
+      # 角色等级上限，可选2到199，qf1031、qf1031-dc、cx1031默认85，dzds默认70
+      # - LEVEL_CAP=85
       # Netbird[可选配置][没有公网IP的可选私有内网接入]
       #- NB_SETUP_KEY=''
       #- NB_MANAGEMENT_URL=''

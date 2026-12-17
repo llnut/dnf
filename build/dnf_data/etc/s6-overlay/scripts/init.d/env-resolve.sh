@@ -52,6 +52,14 @@ strip_quotes \
 
 strip_quotes CLIENT_POOL_SIZE
 
+strip_quotes LEVEL_CAP
+if ! level_cap=$(level_cap_normalize "$LEVEL_CAP"); then
+    echo "invalid LEVEL_CAP: '$LEVEL_CAP', expected an integer from $LEVEL_CAP_MIN to $LEVEL_CAP_MAX, or empty to keep the native cap $NATIVE_LEVEL_CAP"
+    exit 1
+fi
+LEVEL_CAP=$level_cap
+echo "level cap is ${LEVEL_CAP:-native $NATIVE_LEVEL_CAP}"
+
 # 校验用户设置的大区
 SERVER_GROUP_NAME_VAR="SERVER_GROUP_NAME_$SERVER_GROUP"
 if [ "$SERVER_GROUP" -ge 1 ] && [ "$SERVER_GROUP" -le 6 ]; then
@@ -186,6 +194,6 @@ for v in MAIN_BRIDGE_IP SERVER_GROUP SERVER_GROUP_NAME SERVER_GROUP_DB \
     INITIAL_CERA INITIAL_CERA_POINT \
     GATE_AES_KEY GATE_BIND_ADDRESS GATE_RUST_LOG \
     GATE_TLS_BIND_ADDRESS GATE_TLS_ONLY GATE_TLS_CERT_PATH GATE_TLS_KEY_PATH \
-    GATE_REGISTRATION_OPEN PUBKEY_OVERWRITE; do
+    GATE_REGISTRATION_OPEN PUBKEY_OVERWRITE LEVEL_CAP; do
     write_env "$v"
 done

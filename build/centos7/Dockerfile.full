@@ -59,6 +59,7 @@ RUN GATE_REPO="llnut/dnf-login" && GATE_TARGET="x86_64-unknown-linux-musl" && \
     tar -xzf "/tmp/${GATE_ASSET}" --strip-components=1 -C /usr/bin "dnf-gate-server-${GATE_VERSION}-${GATE_TARGET}/dnf-gate-server" && \
     rm -rf /tmp/*
 
+ARG LEVEL_CAP=85
 ENV S6_STAGE2_HOOK=/etc/s6-overlay/scripts/stage2-hook.sh \
     S6_BEHAVIOUR_IF_STAGE2_FAILS=1 \
     PATH="/command:${PATH}" \
@@ -77,6 +78,7 @@ ENV S6_STAGE2_HOOK=/etc/s6-overlay/scripts/stage2-hook.sh \
     DNF_DB_ROOT_PASSWORD=88888888 \
     DNF_DB_GAME_PASSWORD='uu5!^%jg' \
     OPEN_CHANNEL='11,52' \
+    LEVEL_CAP=${LEVEL_CAP} \
     DDNS_ENABLE=false \
     DDNS_DOMAIN='' \
     DDNS_INTERVAL=10 \

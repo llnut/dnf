@@ -15,6 +15,12 @@ if [ -z "$MONITOR_PUBLIC_IP" ]; then
     exit 1
 fi
 echo "MONITOR_PUBLIC_IP is $MONITOR_PUBLIC_IP"
+# 手动运行此脚本时 LEVEL_CAP 未经 env-resolve 处理, 这里再处理一次
+if ! level_cap=$(level_cap_normalize "$LEVEL_CAP"); then
+    echo "ERROR: invalid LEVEL_CAP '$LEVEL_CAP'" >&2
+    exit 1
+fi
+LEVEL_CAP=$level_cap
 # 生成配置文件
 rm -rf "/tmp/${channel_name}.cfg"
 cp /home/template/neople/game/cfg/server.template "/tmp/${channel_name}.cfg"
@@ -42,5 +48,11 @@ rm -rf "pid/${channel_name}.pid"
 source /home/template/init/lib/tune.sh
 tune_apply_malloc_conf_32
 # 加载DP并启动，确保DP路径已经被正确映射
-exec env LD_PRELOAD="/usr/lib/libjemalloc32.so.2:/usr/lib/libglibc_compat.so:/dp2/libhook.so:/home/neople/game/frida.so" \
-    ./df_game_r "$channel_name" nofork
+preload_libs="/usr/lib/libjemalloc32.so.2:/usr/lib/libglibc_compat.so:/dp2/libhook.so:/home/neople/game/frida.so"
+if ! level_cap_needs_plugin "$LEVEL_CAP"; then
+    echo "level cap is native $NATIVE_LEVEL_CAP"
+else
+    echo "level cap is $LEVEL_CAP, load liblevel_cap.so"
+    preload_libs="$preload_libs:/home/template/init/liblevel_cap.so"
+fi
+exec env LD_PRELOAD="$preload_libs" ./df_game_r "$channel_name" nofork

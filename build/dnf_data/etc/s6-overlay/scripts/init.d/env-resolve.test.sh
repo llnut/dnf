@@ -49,7 +49,7 @@ run_resolve() {
         TEAENCRYPT_FILE="$tea_file" \
         CONTAINER_ENV_PATH="$envdir" \
         "$@" \
-        bash "$HOOK" >/dev/null 2>"$WORK/last.err"
+        bash "$HOOK" >"$WORK/last.out" 2>"$WORK/last.err"
 }
 getenv() { cat "$envdir/$1" 2>/dev/null; }
 
@@ -204,6 +204,31 @@ chk "DNF_DB_ROOT_PASSWORD: 自定义的值正常传递" "rootpw" "$(getenv DNF_D
 run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD="'quotedpw'"
 chk "DNF_DB_ROOT_PASSWORD: 去除引号后写入" "quotedpw" "$(getenv DNF_DB_ROOT_PASSWORD)"
 chk "DNF_DB_ROOT_PASSWORD: 与 CUR_MAIN_DB_ROOT_PASSWORD 一致" "$(getenv CUR_MAIN_DB_ROOT_PASSWORD)" "$(getenv DNF_DB_ROOT_PASSWORD)"
+
+# LEVEL_CAP
+run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret LEVEL_CAP=70
+rc=$?
+chk "LEVEL_CAP: 70 退出码为0" 0 "$rc"
+chk "LEVEL_CAP: 70 写入" "70" "$(getenv LEVEL_CAP)"
+run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret LEVEL_CAP="'70'"
+chk "LEVEL_CAP: 去除引号后写入" "70" "$(getenv LEVEL_CAP)"
+run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret LEVEL_CAP=085
+chk "LEVEL_CAP: 去掉开头的零后写入" "85" "$(getenv LEVEL_CAP)"
+run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret LEVEL_CAP=
+rc=$?
+chk "LEVEL_CAP: 空值退出码为0" 0 "$rc"
+chk "LEVEL_CAP: 空值写空文件" yes "$(exists "$envdir/LEVEL_CAP")"
+chk "LEVEL_CAP: 空值内容为空" "" "$(getenv LEVEL_CAP)"
+run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret
+chk "LEVEL_CAP: 未设置时退出码为0" 0 "$?"
+chk "LEVEL_CAP: 未设置时内容为空" "" "$(getenv LEVEL_CAP)"
+chk "LEVEL_CAP: 未设置时使用默认上限" yes "$(grep -q "level cap is native" "$WORK/last.out" && echo yes || echo no)"
+for bad in 1 200 abc; do
+    run_resolve "$mysqld_present" SERVER_GROUP=3 DNF_DB_ROOT_PASSWORD=secret LEVEL_CAP="$bad"
+    chk "LEVEL_CAP: 非法值 $bad 退出码为1" 1 "$?"
+    chk "LEVEL_CAP: 非法值 $bad 有错误提示" yes \
+        "$(grep -q "invalid LEVEL_CAP" "$WORK/last.out" && echo yes || echo no)"
+done
 
 echo "pass=$pass failed=$failed"
 [ "$failed" -eq 0 ]
