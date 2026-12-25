@@ -294,7 +294,7 @@ count_open_channels() {
 
 # df_game_r 默认原生等级上限
 NATIVE_LEVEL_CAP=85
-# liblevel_cap.so 支持的等级上限范围
+# 插件支持的等级上限范围
 LEVEL_CAP_MIN=2
 LEVEL_CAP_MAX=199
 
@@ -317,10 +317,15 @@ level_cap_normalize() {
     echo "$level"
 }
 
-# 判断是否需要加载 liblevel_cap.so
-# 用法: level_cap_needs_plugin "<值>"
-level_cap_needs_plugin() {
+# 判断插件是否需要修改等级上限
+# 用法: level_cap_needs_patch "<值>"
+level_cap_needs_patch() {
     [ -n "$1" ] && [ "$1" != "$NATIVE_LEVEL_CAP" ]
+}
+
+# 旧版 start_game.sh 使用的函数名, 保留以兼容符号链接到旧脚本的部署
+level_cap_needs_plugin() {
+    level_cap_needs_patch "$@"
 }
 
 # 从 zergsvrd.xml 的 self_svr_info 解析 self_cfg 的 svr_type 与 svr_id

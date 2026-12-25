@@ -450,12 +450,17 @@ chk "level_cap_normalize: 负数" "fail" "$(lc_norm -70)"
 chk "level_cap_normalize: 非数字" "fail" "$(lc_norm abc)"
 chk "level_cap_normalize: 带空格" "fail" "$(lc_norm " 70")"
 
-# level_cap_needs_plugin
+# level_cap_needs_patch
+lc_patch() { level_cap_needs_patch "$1" && echo yes || echo no; }
+chk "level_cap_needs_patch: 70 修改" "yes" "$(lc_patch 70)"
+chk "level_cap_needs_patch: 150 修改" "yes" "$(lc_patch 150)"
+chk "level_cap_needs_patch: 85 不修改" "no" "$(lc_patch 85)"
+chk "level_cap_needs_patch: 空值不修改" "no" "$(lc_patch "")"
+
+# level_cap_needs_plugin 是旧名
 lc_plugin() { level_cap_needs_plugin "$1" && echo yes || echo no; }
-chk "level_cap_needs_plugin: 70 加载" "yes" "$(lc_plugin 70)"
-chk "level_cap_needs_plugin: 150 加载" "yes" "$(lc_plugin 150)"
-chk "level_cap_needs_plugin: 85 不加载" "no" "$(lc_plugin 85)"
-chk "level_cap_needs_plugin: 空值不加载" "no" "$(lc_plugin "")"
+chk "level_cap_needs_plugin: 70 与新名一致" "yes" "$(lc_plugin 70)"
+chk "level_cap_needs_plugin: 85 与新名一致" "no" "$(lc_plugin 85)"
 
 echo "pass=$pass failed=$failed"
 [ "$failed" -eq 0 ]

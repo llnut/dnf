@@ -56,7 +56,7 @@ RUN microdnf --setopt=install_weak_deps=0 install -y epel-release && \
     microdnf --setopt=install_weak_deps=0 install -y \
     tar gzip openssl \
     libstdc++ libxcrypt-compat \
-    glibc.i686 libstdc++.i686 zlib.i686 libgcc.i686 \
+    glibc.i686 glibc-gconv-extra.i686 libstdc++.i686 zlib.i686 libgcc.i686 \
     jemalloc \
     socat \
     # 安装64位jemalloc

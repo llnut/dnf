@@ -1,8 +1,8 @@
 #!/bin/bash
-# liblevel_cap.so 测试
+# libdnf_hooks_server.so 测试
 
 SCRIPT_PATH=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
-LIB="${SCRIPT_PATH}/liblevel_cap.so"
+LIB="${SCRIPT_PATH}/libdnf_hooks_server.so"
 
 ELF_MAGIC="7f454c46"
 ELFCLASS32="01"
@@ -30,7 +30,7 @@ read_hex() {
 }
 
 if [ ! -f "$LIB" ]; then
-    echo "FAIL liblevel_cap.so 不存在: $LIB"
+    echo "FAIL libdnf_hooks_server.so 不存在: $LIB"
     exit 1
 fi
 

@@ -31,7 +31,7 @@ COPY --from=builder /src/target/i686-unknown-linux-gnu/release/libgeoip_compat.s
 RUN microdnf --setopt=install_weak_deps=0 install -y \
     tar gzip openssl \
     libstdc++ \
-    glibc.i686 libstdc++.i686 zlib.i686 libgcc.i686 \
+    glibc.i686 glibc-gconv-extra.i686 libstdc++.i686 zlib.i686 libgcc.i686 \
     socat \
     && microdnf clean all && rm -rf /root/.cache
 

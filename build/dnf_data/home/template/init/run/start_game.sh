@@ -48,11 +48,10 @@ rm -rf "pid/${channel_name}.pid"
 source /home/template/init/lib/tune.sh
 tune_apply_malloc_conf_32
 # 加载DP并启动，确保DP路径已经被正确映射
-preload_libs="/usr/lib/libjemalloc32.so.2:/usr/lib/libglibc_compat.so:/dp2/libhook.so:/home/neople/game/frida.so"
-if ! level_cap_needs_plugin "$LEVEL_CAP"; then
-    echo "level cap is native $NATIVE_LEVEL_CAP"
-else
-    echo "level cap is $LEVEL_CAP, load liblevel_cap.so"
-    preload_libs="$preload_libs:/home/template/init/liblevel_cap.so"
+preload_libs="/usr/lib/libjemalloc32.so.2:/usr/lib/libglibc_compat.so:/dp2/libhook.so:/home/neople/game/frida.so:/home/template/init/libdnf_hooks_server.so"
+if level_cap_needs_patch "$LEVEL_CAP"; then
+    echo "level cap is $LEVEL_CAP"
+    exec env LD_PRELOAD="$preload_libs" ./df_game_r "$channel_name" nofork
 fi
-exec env LD_PRELOAD="$preload_libs" ./df_game_r "$channel_name" nofork
+echo "level cap is native $NATIVE_LEVEL_CAP"
+exec env -u LEVEL_CAP LD_PRELOAD="$preload_libs" ./df_game_r "$channel_name" nofork
