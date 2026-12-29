@@ -1,6 +1,6 @@
 # 准备部署环境
 
-本指南包含 Docker 安装、seccomp 兼容配置、交换空间配置和防火墙关闭几个部分。如果已完成这些配置，可以跳过。
+本指南包含 Docker 安装、交换空间配置和防火墙关闭三个部分。如果已完成这些配置，可以跳过。
 
 ## 安装 Docker
 
@@ -28,24 +28,6 @@ sudo sh get-docker.sh
 ```shell
 systemctl enable docker
 systemctl restart docker
-```
-
-<a id="seccomp-profile"></a>
-检测 Docker 版本并按需下载 seccomp 兼容配置
-
-Docker 29 及之后版本的默认 seccomp 策略会导致服务端报错 `Could not create a UDP socket : 38`。如果检测到 Docker 主版本大于等于 29，建议提前下载兼容配置文件；低版本 Docker 不需要执行此操作。
-
-```shell
-DOCKER_MAJOR_VERSION="$(docker version --format '{{.Server.Version}}' | sed 's/\..*//')"
-
-if [ "$DOCKER_MAJOR_VERSION" -ge 29 ] 2>/dev/null; then
-  echo "检测到 Docker ${DOCKER_MAJOR_VERSION}.x，下载 seccomp 兼容配置..."
-  mkdir -p /etc/docker
-  curl -fsSL https://raw.githubusercontent.com/moby/profiles/refs/tags/seccomp/v0.2.1/seccomp/default.json \
-    -o /etc/docker/seccomp-profile-v0.2.1.json
-else
-  echo "Docker 主版本低于 29，无需下载 seccomp 兼容配置。"
-fi
 ```
 
 关闭防火墙

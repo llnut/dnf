@@ -24,9 +24,7 @@
 ## 部署前须知
 
 - 本项目使用 [llnut 登录器](https://github.com/llnut/dnf-login)，环境变量和端口与 1995chen 版本不同，请使用本仓库的配置文件部署。详细区别见[与 1995chen/dnf 的环境变量和端口区别](#vs-1995chen-dep)。
-- 若您需要从旧版本升级，请先阅读[从旧版本升级](#upgrade)。
 - 镜像 tag 中带有游戏版本别名，下文示例均为 `qf1031-dc`，其他版本请按[镜像 Tag 说明](doc/PrepareLinux.md#image-tag)替换。
-- Docker 29 及以上版本需要先[配置 Docker seccomp 兼容规则](doc/PrepareLinux.md#seccomp-profile)，并按照[常见问题中的说明](#qa-seccomp-profile)调整启动配置，否则服务端会启动失败。
 - 中国大陆用户若镜像拉取失败，可使用[阿里云 ACR 镜像](doc/PrepareLinux.md#acr-image)。
 - 统一网关用户请拉取 `tongyigate` 后缀的镜像，该镜像后续不再维护（需自行安装统一登录器到客户端）。
 - 服务端启动时会自动选择合适的性能配置以合理使用硬件资源，若需手动调整性能参数请参照[性能配置](doc/OtherDeploy.md#性能配置)文档。
@@ -135,33 +133,12 @@ docker exec dnf s6-svc -r /run/service/<service-name>
 
 ---
 
-<a id="upgrade"></a>
-## 从旧版本升级
-
-### 升级到替换了 llnut 登录器 0.2.1 的版本（镜像发布时间 2026.3.8）
-
-拉取并重启最新镜像后，需重新下载本仓库提供的 20260308 版本客户端并完成[登录器设置](#第四步配置客户端)。
-
-### 升级到 llnut 登录器 0.3.0 的版本（镜像发布时间 2026.3.26）
-
-拉取并重启最新镜像后，可通过以下任一方式更新客户端：
-
-- 重新下载本仓库提供的 20260326 版本客户端
-- 下载 `20260308-to-20260326-升级补丁.7z`，解压并覆盖到 20260308 版本的客户端目录中
-
-新版客户端不再需要手动配置 `mlpz.ini`，游戏服务器 IP 由登录器自动从服务端获取。
-
-### 升级到 release-20260618 版本（镜像发布时间 2026.6.18）
-
-拉取并重启最新镜像后，需重新下载本仓库提供的 20260618版本客户端并完成[登录器设置](#第四步配置客户端)。
-
-注意，此版本服务端变化较大，自定义脚本等文件将被备份到相同目录中，请自行确认是否需要调整以适配新版镜像。未修改过容器自带脚本的用户可忽略此提示。
-
+## 切换镜像
 ### 从 CentOS 7 切换到 Debian 13 / Alma 9 / Ubuntu 26 镜像
 
-Debian 13、Alma 9、Ubuntu 26 三种镜像之间可以直接切换，无需迁移数据。
+Debian 13、Alma 9、Ubuntu 26 三种镜像之间可以直接互相切换，无需迁移数据。
 
-CentOS 7 使用 MySQL 5.0，与其它三种镜像使用的 MySQL 5.7 不兼容，不能直接更换镜像。需要用内置的 `db-tool` 命令备份旧库数据再导入新库。操作方式如下（以下路径请按实际情况填写）:
+CentOS 7 使用 MySQL 5.0，与其它三种镜像使用的 MySQL 5.7 不兼容，切换前需使用镜像内置的 `db-tool` 命令备份旧库数据再导入新库。操作方式如下（路径需按实际情况调整）:
 
 1. 自行启动 Centos 7 容器，待服务端启动完成后备份数据库：
 
@@ -295,8 +272,11 @@ CentOS 7 使用 MySQL 5.0，与其它三种镜像使用的 MySQL 5.7 不兼容�
 * A: 按照补丁大合集文档中标注的正确安装方式进行安装，即：拷贝 DNF.exe 与 DNF.toml 到游戏目录，删除游戏目录中除了补丁大合集本体、文件夹、audio.xml、Script.pvf、登录器以外的所有文件。
 
 <a id="qa-seccomp-profile"></a>
-21.升级 Docker (或安装最新 Docker) 后很多服务频繁重启，日志显示 `Could not create a UDP socket : 38`
-* A: Docker 29 版本默认 seccomp 策略变更导致服务端创建 UDP socket 失败。可使用 `seccomp=unconfined` 快速解决(安全隐患大，不建议使用)。推荐使用 v0.2.1 版本的seccomp profile 启动容器，在宿主机下载兼容版 profile：
+21.使用 Docker 29.4.2 时很多服务频繁重启，日志显示 `Could not create a UDP socket : 38`
+* A: 此版本的默认 seccomp 策略会禁止服务端创建 UDP socket。将 Docker 版本升级到 29.4.3 即以上版本，或降级到 29.4.1 即以下版本都可解决。
+
+如果必须使用 29.4.2 版本，可使用 `seccomp=unconfined` 快速解决(安全隐患大，不建议使用)，或使用 v0.2.1 版本的 seccomp profile 启动容器，步骤为:
+在宿主机下载兼容版 profile：
 ```bash
 sudo curl -fsSL https://raw.githubusercontent.com/moby/profiles/refs/tags/seccomp/v0.2.1/seccomp/default.json \
   -o /etc/docker/seccomp-profile-v0.2.1.json
